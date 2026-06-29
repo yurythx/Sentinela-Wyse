@@ -166,9 +166,9 @@ main() {
     log "INFO" "========================================"
 
     enable_ip_forwarding
-    apply_killswitch
+    wait_for_network        # antes do kill switch — ping usa ICMP (bloqueado pelo nftables)
+    apply_killswitch        # bloqueia eth0 após rede confirmada
     setup_vlans
-    wait_for_network
     detect_and_export_subnet
     export_tailscale_ip
     start_stack

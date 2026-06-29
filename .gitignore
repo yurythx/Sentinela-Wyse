@@ -1,0 +1,25 @@
+# Credenciais e segredos
+.env
+*.key
+*.pem
+*.p12
+tailscale.key
+
+# Resultados de varreduras (dados operacionais — exclui conteúdo, preserva dir)
+results/*
+!results/.gitkeep
+
+# Docker
+.docker/
+
+# Logs
+*.log
+logs/
+
+# Editor e OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,215 @@
+version: "3.9"
+
+# ============================================================
+# Sentinela-Wyse — Stack all-in-Docker
+# Serviços:
+#   tailscale   — VPN mesh + Subnet Router
+#   sentinela   — Kali headless (arp-scan, nmap, tshark...)
+#   dashboard   — Web UI leve para visualizar resultados
+#   portainer   — UI Docker (acessível via Tailscale)
+#   watchtower  — Atualização automática de imagens remotas
+#   promtail    — Log shipping → Loki (opcional: --profile logging)
+# ============================================================
+
+services:
+
+  # ── 1. Tailscale Subnet Router ───────────────────────────────
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: sentinela-tailscale
+    network_mode: "host"
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TS_AUTHKEY:    "${TS_AUTHKEY}"
+      TS_HOSTNAME:   "${TS_HOSTNAME:-sentinela-wyse}"
+      TS_ROUTES:     "${TAILSCALE_ROUTES:-}"
+      TS_STATE_DIR:  /var/lib/tailscale
+      TS_USERSPACE:  "false"
+      TS_ACCEPT_DNS: "false"
+      TS_EXTRA_ARGS: "--ssh --accept-routes"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "tailscale status --peers=false >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 45s
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # ── 2. Container de Auditoria (Kali) ────────────────────────
+  sentinela:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sentinela-wyse:latest
+    container_name: sentinela-wyse
+    network_mode: "host"
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_PTRACE
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    volumes:
+      - ./results:/opt/sentinela/results
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      TZ:             "${TZ:-America/Sao_Paulo}"
+      SCAN_INTERFACE: "${SCAN_INTERFACE:-}"
+      SCAN_INTERVAL:  "${SCAN_INTERVAL:-0}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "0.80"
+        reservations:
+          memory: 128m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ── 3. Dashboard Web (Flask) ─────────────────────────────────
+  # Acessível em http://<tailscale-ip>:8080
+  # Kill switch bloqueia acesso via eth0 a esta porta.
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    image: sentinela-dashboard:latest
+    container_name: sentinela-dashboard
+    network_mode: "host"
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    volumes:
+      - ./results:/results:ro
+    environment:
+      TZ:           "${TZ:-America/Sao_Paulo}"
+      TAILSCALE_IP: "${TAILSCALE_IP:-}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+          cpus: "0.20"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # ── 4. Portainer CE ──────────────────────────────────────────
+  # Acessível em https://<tailscale-ip>:9443
+  # Bind no TAILSCALE_IP evita exposição via eth0.
+  # Kill switch fornece proteção adicional na camada de kernel.
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: sentinela-portainer
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+    ports:
+      - "${TAILSCALE_IP:-0.0.0.0}:9443:9443"
+      - "${TAILSCALE_IP:-0.0.0.0}:9000:9000"
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+          cpus: "0.30"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # ── 5. Watchtower ────────────────────────────────────────────
+  # Atualiza apenas containers com label watchtower.enable=true
+  # (tailscale, portainer). sentinela-wyse e dashboard requerem
+  # rebuild local via 'docker compose build'.
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: sentinela-watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_SCHEDULE:         "0 0 4 * * *"   # 04:00 diariamente
+      WATCHTOWER_LABEL_ENABLE:     "true"
+      WATCHTOWER_CLEANUP:          "true"
+      WATCHTOWER_INCLUDE_STOPPED:  "false"
+      # Notificação opcional — configure WATCHTOWER_NOTIFY_URL no .env
+      # Formatos: telegram://TOKEN@telegram?chats=CHAT_ID
+      #           slack://TOKEN@WORKSPACE/CHANNEL
+      WATCHTOWER_NOTIFICATION_URL: "${WATCHTOWER_NOTIFY_URL:-}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 32m
+          cpus: "0.10"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # ── 6. Promtail (Log Shipping) — perfil opcional ─────────────
+  # Ativar com: docker compose --profile logging up -d
+  # Requer LOKI_URL no .env apontando para um Loki externo
+  # acessível via Tailscale.
+  promtail:
+    image: grafana/promtail:latest
+    container_name: sentinela-promtail
+    profiles: ["logging"]
+    network_mode: "host"
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    volumes:
+      - ./config/promtail.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./results:/results:ro
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
+    environment:
+      LOKI_URL: "${LOKI_URL:-http://localhost:3100}"
+      HOSTNAME: "${TS_HOSTNAME:-sentinela-wyse}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 96m
+          cpus: "0.25"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+# ── Volumes ──────────────────────────────────────────────────
+volumes:
+  tailscale-state:
+    name: sentinela-tailscale-state
+  portainer-data:
+    name: sentinela-portainer-data

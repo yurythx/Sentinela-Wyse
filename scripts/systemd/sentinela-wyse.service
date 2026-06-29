@@ -1,0 +1,41 @@
+# ============================================================
+# Sentinela-Wyse — Unit file systemd (all-in-Docker)
+# Dependência: apenas docker.service (tailscaled NÃO é necessário)
+#
+# Instalação:
+#   sudo cp sentinela-wyse.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now sentinela-wyse
+# ============================================================
+
+[Unit]
+Description=Sentinela-Wyse Tactical Audit Node (all-in-Docker)
+Documentation=https://github.com/yurythx/sentinela-wyse
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+WorkingDirectory=/opt/sentinela-wyse
+
+ExecStart=/opt/sentinela-wyse/scripts/sentinela-start.sh
+ExecStop=/opt/sentinela-wyse/scripts/sentinela-stop.sh
+
+Restart=on-failure
+RestartSec=30s
+
+# Timeout generoso: pull de imagens + healthcheck do Tailscale (até 45s)
+TimeoutStartSec=300
+TimeoutStopSec=60
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sentinela-wyse
+
+User=root
+
+[Install]
+WantedBy=multi-user.target

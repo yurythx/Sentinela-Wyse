@@ -1,0 +1,30 @@
+# ============================================================
+# Sentinela-Wyse — Kill Switch nftables
+# Deve rodar ANTES do Docker e do Tailscale para garantir
+# que as regras estejam ativas desde o boot.
+#
+# Instalação:
+#   sudo cp sentinela-killswitch.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now sentinela-killswitch
+# ============================================================
+
+[Unit]
+Description=Sentinela-Wyse Network Kill Switch (nftables)
+Documentation=https://github.com/yurythx/sentinela-wyse
+# Garante que as regras são aplicadas ANTES do Docker e Tailscale subirem
+Before=docker.service sentinela-wyse.service
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/sentinela-wyse/scripts/killswitch-enable.sh
+ExecStop=/opt/sentinela-wyse/scripts/killswitch-disable.sh
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sentinela-killswitch
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>Sentinela-Wyse</title>
+<style>
+  :root {
+    --bg:      #0d1117;
+    --surface: #161b22;
+    --border:  #30363d;
+    --green:   #3fb950;
+    --cyan:    #58a6ff;
+    --muted:   #8b949e;
+    --text:    #e6edf3;
+    --red:     #f85149;
+    --yellow:  #d29922;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo { font-size: 18px; font-weight: 700; color: var(--green); letter-spacing: 2px; }
+  .logo span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 10px; }
+  .meta { color: var(--muted); font-size: 11px; text-align: right; line-height: 1.6; }
+  .ts-ip { color: var(--cyan); }
+
+  /* ── Layout ── */
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px; }
+
+  /* ── Stats bar ── */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px 18px;
+  }
+  .stat-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: var(--green); margin-top: 4px; }
+  .stat-value.cyan { color: var(--cyan); }
+  .stat-value.yellow { color: var(--yellow); }
+
+  /* ── Section ── */
+  section { margin-bottom: 28px; }
+  h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    padding-bottom: 8px; margin-bottom: 14px;
+  }
+  h2 .badge {
+    display: inline-block; background: var(--green); color: #000;
+    font-size: 10px; padding: 1px 6px; border-radius: 10px;
+    vertical-align: middle; margin-left: 8px; font-weight: 700;
+  }
+
+  /* ── Table ── */
+  .tbl-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    background: var(--surface); border-radius: 6px; overflow: hidden;
+  }
+  th {
+    background: #1c2128; color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px; font-size: 11px;
+    padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1c2128; }
+  .ip  { color: var(--green); font-weight: 600; }
+  .mac { color: var(--cyan);  }
+  .vendor { color: var(--text); }
+
+  /* ── Scan history ── */
+  .scan-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; margin-bottom: 10px; overflow: hidden;
+  }
+  .scan-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; cursor: pointer;
+  }
+  .scan-header:hover { background: #1c2128; }
+  .scan-title { color: var(--cyan); font-weight: 600; }
+  .scan-count { color: var(--green); font-size: 12px; }
+  .scan-body { padding: 0 16px 12px; display: none; }
+  .scan-body.open { display: block; }
+  .scan-meta { color: var(--muted); font-size: 11px; margin-bottom: 10px; line-height: 1.8; }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center; padding: 48px; color: var(--muted);
+    background: var(--surface); border: 1px dashed var(--border); border-radius: 6px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--border); padding: 12px 24px;
+    color: var(--muted); font-size: 11px; text-align: center;
+    margin-top: 32px;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">SENTINELA<span>wyse tactical node</span></div>
+  </div>
+  <div class="meta">
+    <div>Tailscale IP: <span class="ts-ip">{{ ts_ip }}</span></div>
+    <div>Atualizado: {{ now }}</div>
+    <div style="color:#3fb950;font-size:10px">auto-refresh 60s</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Hosts únicos</div>
+      <div class="stat-value">{{ all_hosts | length }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Varreduras</div>
+      <div class="stat-value cyan">{{ scans | length }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Último scan</div>
+      <div class="stat-value yellow" style="font-size:14px; margin-top:8px">
+        {% if latest %}{{ latest.meta.timestamp }}{% else %}—{% endif %}
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Interface</div>
+      <div class="stat-value" style="font-size:18px; margin-top:8px; color:var(--text)">
+        {% if latest %}{{ latest.meta.interface }}{% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- All unique hosts -->
+  <section>
+    <h2>Hosts descobertos <span class="badge">{{ all_hosts | length }}</span></h2>
+    {% if all_hosts %}
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>IP</th>
+            <th>MAC</th>
+            <th>Fabricante</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in all_hosts %}
+          <tr>
+            <td style="color:var(--muted)">{{ loop.index }}</td>
+            <td class="ip">{{ h.ip }}</td>
+            <td class="mac">{{ h.mac }}</td>
+            <td class="vendor">{{ h.vendor }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">&#x25A1;</div>
+      Nenhum resultado ainda. O container está em execução?
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Scan history -->
+  <section>
+    <h2>Histórico de varreduras</h2>
+    {% if scans %}
+      {% for scan in scans %}
+      <div class="scan-card">
+        <div class="scan-header" onclick="toggle(this)">
+          <span class="scan-title">{{ scan.file }}</span>
+          <span class="scan-count">{{ scan.hosts | length }} host(s)</span>
+        </div>
+        <div class="scan-body {% if loop.first %}open{% endif %}">
+          <div class="scan-meta">
+            Data/hora: {{ scan.meta.timestamp }} &nbsp;|&nbsp;
+            Interface: {{ scan.meta.interface }} &nbsp;|&nbsp;
+            IP local: {{ scan.meta.local_ip }}
+          </div>
+          {% if scan.hosts %}
+          <table>
+            <thead>
+              <tr><th>IP</th><th>MAC</th><th>Fabricante</th></tr>
+            </thead>
+            <tbody>
+              {% for h in scan.hosts %}
+              <tr>
+                <td class="ip">{{ h.ip }}</td>
+                <td class="mac">{{ h.mac }}</td>
+                <td class="vendor">{{ h.vendor }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <span style="color:var(--muted)">Nenhum host encontrado nesta varredura.</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">&#x25A1;</div>
+      Nenhuma varredura registrada.
+    </div>
+    {% endif %}
+  </section>
+
+</main>
+
+<footer>
+  Sentinela-Wyse &mdash; uso apenas em redes autorizadas &mdash;
+  <a href="/api/hosts">API hosts</a> &middot;
+  <a href="/api/scans">API scans</a>
+</footer>
+
+<script>
+function toggle(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+</script>
+</body>
+</html>

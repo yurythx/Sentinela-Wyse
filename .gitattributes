@@ -1,0 +1,7 @@
+# Força LF em todos os arquivos de texto — scripts rodam em Linux
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.pcap binary

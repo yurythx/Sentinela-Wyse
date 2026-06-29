@@ -1,0 +1,63 @@
+# ============================================================
+# Sentinela-Wyse — Promtail config
+# Envia logs dos containers e varreduras para um Loki externo.
+# Configure LOKI_URL no .env antes de ativar o serviço:
+#   docker compose --profile logging up -d
+# ============================================================
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/promtail-positions.yaml
+
+clients:
+  - url: ${LOKI_URL}/loki/api/v1/push
+
+scrape_configs:
+
+  # ── Logs dos containers Docker ────────────────────────────
+  - job_name: docker
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: sentinela-wyse
+          host: ${HOSTNAME:-sentinela-wyse}
+          __path__: /var/lib/docker/containers/*/*-json.log
+    pipeline_stages:
+      - json:
+          expressions:
+            log:    log
+            stream: stream
+            time:   time
+      - labels:
+          stream:
+      - output:
+          source: log
+
+  # ── Log principal do Sentinela ───────────────────────────
+  - job_name: sentinela-log
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job:     sentinela-main
+          host:    ${HOSTNAME:-sentinela-wyse}
+          __path__: /results/sentinela.log
+    pipeline_stages:
+      - regex:
+          expression: '^\[(?P<ts>[^\]]+)\] \[(?P<level>[^\]]+)\] (?P<msg>.+)$'
+      - labels:
+          level:
+      - timestamp:
+          source: ts
+          format: "2006-01-02 15:04:05"
+
+  # ── Resultados de varredura ARP ──────────────────────────
+  - job_name: arp-scans
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job:      arp-scan
+          host:     ${HOSTNAME:-sentinela-wyse}
+          __path__: /results/arp_scan_*.txt

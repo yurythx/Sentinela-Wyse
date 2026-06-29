@@ -16,171 +16,288 @@
     --text:    #e6edf3;
     --red:     #f85149;
     --yellow:  #d29922;
+    --orange:  #e3b341;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Mono','Fira Code',monospace; font-size: 13px; }
 
   /* ── Header ── */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 24px; border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    padding: 12px 24px; border-bottom: 1px solid var(--border);
+    background: var(--surface); gap: 16px;
   }
-  .logo { font-size: 18px; font-weight: 700; color: var(--green); letter-spacing: 2px; }
-  .logo span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 10px; }
-  .meta { color: var(--muted); font-size: 11px; text-align: right; line-height: 1.6; }
+  .logo { font-size: 17px; font-weight: 700; color: var(--green); letter-spacing: 2px; white-space: nowrap; }
+  .logo span { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 8px; }
+
+  /* Container status pills */
+  .status-bar { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: center; }
+  .pill {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--muted);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green  { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .dot-red    { background: var(--red);   box-shadow: 0 0 4px var(--red); }
+  .dot-yellow { background: var(--yellow);}
+  .dot-gray   { background: var(--muted); }
+
+  .meta { color: var(--muted); font-size: 11px; text-align: right; line-height: 1.7; white-space: nowrap; }
   .ts-ip { color: var(--cyan); }
 
+  /* ── Alert — novos hosts ── */
+  .alert-new {
+    margin: 14px 24px 0;
+    background: #2d2000; border: 1px solid var(--orange);
+    border-radius: 6px; padding: 12px 16px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .alert-icon { color: var(--orange); font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-title { color: var(--orange); font-weight: 700; margin-bottom: 6px; }
+  .alert-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .new-tag {
+    background: #3d2800; border: 1px solid var(--orange);
+    border-radius: 4px; padding: 2px 8px; font-size: 12px;
+    color: var(--orange); cursor: pointer;
+  }
+  .new-tag:hover { background: #5a3a00; }
+
   /* ── Layout ── */
-  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 24px; }
 
   /* ── Stats bar ── */
-  .stats {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 12px; margin-bottom: 24px;
-  }
-  .stat {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 14px 18px;
-  }
-  .stat-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-  .stat-value { font-size: 28px; font-weight: 700; color: var(--green); margin-top: 4px; }
-  .stat-value.cyan { color: var(--cyan); }
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; }
+  .stat-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-size: 26px; font-weight: 700; color: var(--green); margin-top: 4px; }
+  .stat-value.cyan   { color: var(--cyan); }
   .stat-value.yellow { color: var(--yellow); }
+  .stat-value.sm     { font-size: 14px; margin-top: 8px; color: var(--text); }
+
+  /* ── Action bar ── */
+  .action-bar {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 14px;
+  }
+  .search-input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 12px; color: var(--text);
+    font-family: inherit; font-size: 13px; outline: none;
+  }
+  .search-input:focus { border-color: var(--cyan); }
+  .search-input::placeholder { color: var(--muted); }
+  .btn {
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 14px; font-family: inherit; font-size: 12px;
+    cursor: pointer; white-space: nowrap; transition: background .15s;
+  }
+  .btn-ghost  { background: var(--surface); color: var(--muted); }
+  .btn-ghost:hover  { background: #1c2128; color: var(--text); }
+  .btn-green  { background: #1a3a22; color: var(--green); border-color: var(--green); }
+  .btn-green:hover  { background: #224d2c; }
+  .btn-green:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-cyan   { background: #0d2a4a; color: var(--cyan); border-color: var(--cyan); }
+  .btn-cyan:hover   { background: #103460; }
 
   /* ── Section ── */
-  section { margin-bottom: 28px; }
+  section { margin-bottom: 24px; }
   h2 {
-    font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
     color: var(--muted); border-bottom: 1px solid var(--border);
-    padding-bottom: 8px; margin-bottom: 14px;
+    padding-bottom: 8px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
   }
-  h2 .badge {
-    display: inline-block; background: var(--green); color: #000;
-    font-size: 10px; padding: 1px 6px; border-radius: 10px;
-    vertical-align: middle; margin-left: 8px; font-weight: 700;
+  .badge {
+    background: var(--green); color: #000;
+    font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 700;
   }
+  .badge-orange { background: var(--orange); }
 
   /* ── Table ── */
   .tbl-wrap { overflow-x: auto; }
-  table {
-    width: 100%; border-collapse: collapse;
-    background: var(--surface); border-radius: 6px; overflow: hidden;
-  }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 6px; overflow: hidden; }
   th {
     background: #1c2128; color: var(--muted); font-weight: 600;
-    text-transform: uppercase; letter-spacing: 1px; font-size: 11px;
-    padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing: 1px; font-size: 10px;
+    padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border);
   }
-  td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 14px; border-bottom: 1px solid var(--border); }
   tr:last-child td { border-bottom: none; }
   tr:hover td { background: #1c2128; }
-  .ip  { color: var(--green); font-weight: 600; }
-  .mac { color: var(--cyan);  }
+  .ip     { color: var(--green); font-weight: 600; cursor: pointer; }
+  .ip:hover { text-decoration: underline; }
+  .mac    { color: var(--cyan); }
   .vendor { color: var(--text); }
+  .row-new td { background: #1e1600 !important; }
+  .row-new:hover td { background: #2a1e00 !important; }
+  .row-new .ip { color: var(--orange); }
 
-  /* ── Scan history ── */
-  .scan-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 6px; margin-bottom: 10px; overflow: hidden;
-  }
-  .scan-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 16px; cursor: pointer;
-  }
+  /* ── Scan cards ── */
+  .scan-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+  .scan-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; cursor: pointer; }
   .scan-header:hover { background: #1c2128; }
-  .scan-title { color: var(--cyan); font-weight: 600; }
-  .scan-count { color: var(--green); font-size: 12px; }
-  .scan-body { padding: 0 16px 12px; display: none; }
+  .scan-title { color: var(--cyan); font-weight: 600; font-size: 12px; }
+  .scan-count { color: var(--green); font-size: 11px; }
+  .scan-body { padding: 0 14px 12px; display: none; }
   .scan-body.open { display: block; }
   .scan-meta { color: var(--muted); font-size: 11px; margin-bottom: 10px; line-height: 1.8; }
 
   /* ── Empty state ── */
-  .empty {
-    text-align: center; padding: 48px; color: var(--muted);
-    background: var(--surface); border: 1px dashed var(--border); border-radius: 6px;
+  .empty { text-align: center; padding: 40px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 6px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); z-index: 100;
+    align-items: center; justify-content: center;
   }
-  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px; max-width: 560px; width: 90%;
+    max-height: 80vh; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .modal-close:hover { color: var(--text); }
+  .modal-ip { font-size: 20px; font-weight: 700; color: var(--green); }
+  .modal-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 200;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 16px; font-size: 12px;
+    color: var(--text); display: none; max-width: 300px;
+  }
+  #toast.ok  { border-color: var(--green); color: var(--green); }
+  #toast.err { border-color: var(--red);   color: var(--red); }
 
   /* ── Footer ── */
-  footer {
-    border-top: 1px solid var(--border); padding: 12px 24px;
-    color: var(--muted); font-size: 11px; text-align: center;
-    margin-top: 32px;
-  }
+  footer { border-top: 1px solid var(--border); padding: 10px 24px; color: var(--muted); font-size: 11px; text-align: center; margin-top: 24px; }
   footer a { color: var(--cyan); text-decoration: none; }
 </style>
 </head>
 <body>
 
+<!-- ── Header ──────────────────────────────────────────────── -->
 <header>
-  <div>
-    <div class="logo">SENTINELA<span>wyse tactical node</span></div>
+  <div class="logo">SENTINELA<span>wyse tactical node</span></div>
+
+  <div class="status-bar">
+    {% for name, status in containers.items() %}
+    {% set short = name.replace('sentinela-','') %}
+    {% if status == 'running' %}
+      <div class="pill"><div class="dot dot-green"></div>{{ short }}</div>
+    {% elif status in ('exited','stopped','dead') %}
+      <div class="pill"><div class="dot dot-red"></div>{{ short }}</div>
+    {% elif status == 'absent' %}
+      <div class="pill"><div class="dot dot-gray"></div>{{ short }}</div>
+    {% else %}
+      <div class="pill"><div class="dot dot-yellow"></div>{{ short }}</div>
+    {% endif %}
+    {% endfor %}
   </div>
+
   <div class="meta">
     <div>Tailscale IP: <span class="ts-ip">{{ ts_ip }}</span></div>
-    <div>Atualizado: {{ now }}</div>
-    <div style="color:#3fb950;font-size:10px">auto-refresh 60s</div>
+    <div>{{ now }} · auto-refresh 60s</div>
   </div>
 </header>
 
+<!-- ── Alerta novos hosts ───────────────────────────────────── -->
+{% if new_hosts %}
+<div class="alert-new">
+  <div class="alert-icon">⚠</div>
+  <div>
+    <div class="alert-title">{{ new_hosts|length }} novo(s) host(s) desde o scan anterior</div>
+    <div class="alert-hosts">
+      {% for h in new_hosts %}
+      <span class="new-tag" onclick="showHostHistory('{{ h.ip }}')">
+        {{ h.ip }} — {{ h.vendor }}
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Main ────────────────────────────────────────────────── -->
 <main>
 
   <!-- Stats -->
   <div class="stats">
     <div class="stat">
       <div class="stat-label">Hosts únicos</div>
-      <div class="stat-value">{{ all_hosts | length }}</div>
+      <div class="stat-value">{{ all_hosts|length }}</div>
     </div>
     <div class="stat">
       <div class="stat-label">Varreduras</div>
-      <div class="stat-value cyan">{{ scans | length }}</div>
+      <div class="stat-value cyan">{{ scans|length }}</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Último scan</div>
-      <div class="stat-value yellow" style="font-size:14px; margin-top:8px">
-        {% if latest %}{{ latest.meta.timestamp }}{% else %}—{% endif %}
+      <div class="stat-label">Novos (último scan)</div>
+      <div class="stat-value {% if new_hosts %}yellow{% else %}cyan{% endif %}">
+        {{ new_hosts|length }}
       </div>
     </div>
     <div class="stat">
-      <div class="stat-label">Interface</div>
-      <div class="stat-value" style="font-size:18px; margin-top:8px; color:var(--text)">
-        {% if latest %}{{ latest.meta.interface }}{% else %}—{% endif %}
+      <div class="stat-label">Interface · Último scan</div>
+      <div class="stat-value sm">
+        {% if latest %}{{ latest.meta.interface }} · {{ latest.meta.timestamp }}{% else %}—{% endif %}
       </div>
     </div>
   </div>
 
-  <!-- All unique hosts -->
+  <!-- Action bar -->
+  <div class="action-bar">
+    <input id="filter" class="search-input" type="text"
+           placeholder="Filtrar por IP, MAC ou fabricante..."
+           oninput="filterHosts(this.value)">
+    <button class="btn btn-ghost" onclick="location.href='/api/export/csv'">
+      ↓ CSV
+    </button>
+    <button class="btn btn-ghost" onclick="location.href='/api/hosts'">
+      {} JSON
+    </button>
+    <button id="scan-btn" class="btn btn-green" onclick="triggerScan()">
+      ⟳ Scan Agora
+    </button>
+  </div>
+
+  <!-- Hosts table -->
   <section>
-    <h2>Hosts descobertos <span class="badge">{{ all_hosts | length }}</span></h2>
+    <h2>
+      Hosts descobertos
+      <span class="badge">{{ all_hosts|length }}</span>
+      {% if new_hosts %}
+      <span class="badge badge-orange">{{ new_hosts|length }} novos</span>
+      {% endif %}
+    </h2>
     {% if all_hosts %}
+    {% set new_ips = new_hosts|map(attribute='ip')|list %}
     <div class="tbl-wrap">
-      <table>
+      <table id="hosts-table">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>IP</th>
-            <th>MAC</th>
-            <th>Fabricante</th>
-          </tr>
+          <tr><th>#</th><th>IP</th><th>MAC</th><th>Fabricante</th></tr>
         </thead>
-        <tbody>
+        <tbody id="hosts-tbody">
           {% for h in all_hosts %}
-          <tr>
+          <tr class="{% if h.ip in new_ips %}row-new{% endif %}" data-search="{{ h.ip }} {{ h.mac }} {{ h.vendor }}">
             <td style="color:var(--muted)">{{ loop.index }}</td>
-            <td class="ip">{{ h.ip }}</td>
+            <td class="ip" onclick="showHostHistory('{{ h.ip }}')">{{ h.ip }}</td>
             <td class="mac">{{ h.mac }}</td>
-            <td class="vendor">{{ h.vendor }}</td>
+            <td class="vendor">
+              {{ h.vendor }}
+              {% if h.ip in new_ips %}<span style="color:var(--orange);margin-left:6px;font-size:10px">NOVO</span>{% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <div class="empty">
-      <div class="empty-icon">&#x25A1;</div>
-      Nenhum resultado ainda. O container está em execução?
-    </div>
+    <div class="empty">Nenhum resultado ainda. O container está em execução?</div>
     {% endif %}
   </section>
 
@@ -190,25 +307,23 @@
     {% if scans %}
       {% for scan in scans %}
       <div class="scan-card">
-        <div class="scan-header" onclick="toggle(this)">
+        <div class="scan-header" onclick="toggleCard(this)">
           <span class="scan-title">{{ scan.file }}</span>
-          <span class="scan-count">{{ scan.hosts | length }} host(s)</span>
+          <span class="scan-count">{{ scan.hosts|length }} host(s)</span>
         </div>
         <div class="scan-body {% if loop.first %}open{% endif %}">
           <div class="scan-meta">
-            Data/hora: {{ scan.meta.timestamp }} &nbsp;|&nbsp;
-            Interface: {{ scan.meta.interface }} &nbsp;|&nbsp;
+            {{ scan.meta.timestamp }} &nbsp;·&nbsp;
+            Interface: {{ scan.meta.interface }} &nbsp;·&nbsp;
             IP local: {{ scan.meta.local_ip }}
           </div>
           {% if scan.hosts %}
           <table>
-            <thead>
-              <tr><th>IP</th><th>MAC</th><th>Fabricante</th></tr>
-            </thead>
+            <thead><tr><th>IP</th><th>MAC</th><th>Fabricante</th></tr></thead>
             <tbody>
               {% for h in scan.hosts %}
               <tr>
-                <td class="ip">{{ h.ip }}</td>
+                <td class="ip" onclick="showHostHistory('{{ h.ip }}')">{{ h.ip }}</td>
                 <td class="mac">{{ h.mac }}</td>
                 <td class="vendor">{{ h.vendor }}</td>
               </tr>
@@ -216,31 +331,144 @@
             </tbody>
           </table>
           {% else %}
-          <span style="color:var(--muted)">Nenhum host encontrado nesta varredura.</span>
+          <span style="color:var(--muted)">Nenhum host encontrado.</span>
           {% endif %}
         </div>
       </div>
       {% endfor %}
     {% else %}
-    <div class="empty">
-      <div class="empty-icon">&#x25A1;</div>
-      Nenhuma varredura registrada.
-    </div>
+    <div class="empty">Nenhuma varredura registrada.</div>
     {% endif %}
   </section>
 
 </main>
 
+<!-- ── Modal histórico de host ──────────────────────────────── -->
+<div id="modal" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div id="modal-ip" class="modal-ip">—</div>
+        <div id="modal-sub" class="modal-sub">—</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body">Carregando...</div>
+  </div>
+</div>
+
+<!-- ── Toast ────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ── Footer ───────────────────────────────────────────────── -->
 <footer>
-  Sentinela-Wyse &mdash; uso apenas em redes autorizadas &mdash;
-  <a href="/api/hosts">API hosts</a> &middot;
-  <a href="/api/scans">API scans</a>
+  Sentinela-Wyse · uso apenas em redes autorizadas ·
+  <a href="/api/hosts">API hosts</a> ·
+  <a href="/api/scans">API scans</a> ·
+  <a href="/api/status">API status</a>
 </footer>
 
 <script>
-function toggle(header) {
-  const body = header.nextElementSibling;
-  body.classList.toggle('open');
+// ── Filter ────────────────────────────────────────────────────
+function filterHosts(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('#hosts-tbody tr').forEach(row => {
+    row.style.display = row.dataset.search.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+// ── Scan toggle ───────────────────────────────────────────────
+function toggleCard(header) {
+  header.nextElementSibling.classList.toggle('open');
+}
+
+// ── Scan manual ───────────────────────────────────────────────
+async function triggerScan() {
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true;
+  btn.textContent = '⟳ Escaneando...';
+  try {
+    const res  = await fetch('/api/scan', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      showToast('Scan concluído: ' + data.file, 'ok');
+      setTimeout(() => location.reload(), 2500);
+    } else {
+      showToast('Erro: ' + data.error, 'err');
+      btn.disabled = false;
+      btn.textContent = '⟳ Scan Agora';
+    }
+  } catch (e) {
+    showToast('Erro de comunicação com o servidor', 'err');
+    btn.disabled = false;
+    btn.textContent = '⟳ Scan Agora';
+  }
+}
+
+// ── Host history modal ────────────────────────────────────────
+async function showHostHistory(ip) {
+  document.getElementById('modal-ip').textContent  = ip;
+  document.getElementById('modal-sub').textContent = 'Carregando histórico...';
+  document.getElementById('modal-body').innerHTML  = '';
+  document.getElementById('modal').classList.add('open');
+
+  try {
+    const res  = await fetch('/api/host/' + ip);
+    const data = await res.json();
+
+    if (!data.length) {
+      document.getElementById('modal-sub').textContent  = 'Nenhum registro encontrado.';
+      return;
+    }
+
+    const first = data[data.length - 1];
+    const last  = data[0];
+    document.getElementById('modal-sub').textContent =
+      `MAC: ${first.mac}  ·  Fabricante: ${first.vendor}  ·  Apareceu em ${data.length} scan(s)`;
+
+    const rows = data.map(h =>
+      `<tr>
+        <td style="color:var(--muted)">${h.timestamp}</td>
+        <td style="color:var(--cyan);font-size:11px">${h.scan}</td>
+       </tr>`
+    ).join('');
+
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:flex;gap:16px;margin-bottom:14px">
+        <div style="flex:1;background:var(--bg);border-radius:6px;padding:10px">
+          <div style="color:var(--muted);font-size:10px;text-transform:uppercase">Primeira vez</div>
+          <div style="color:var(--green);margin-top:4px">${first.timestamp}</div>
+        </div>
+        <div style="flex:1;background:var(--bg);border-radius:6px;padding:10px">
+          <div style="color:var(--muted);font-size:10px;text-transform:uppercase">Última vez</div>
+          <div style="color:var(--cyan);margin-top:4px">${last.timestamp}</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Data/hora</th><th>Arquivo</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  } catch (e) {
+    document.getElementById('modal-sub').textContent = 'Erro ao carregar histórico.';
+  }
+}
+
+function closeModal(event) {
+  if (!event || event.target === document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = type;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 4000);
 }
 </script>
 </body>

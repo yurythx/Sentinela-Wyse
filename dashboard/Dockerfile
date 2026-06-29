@@ -13,4 +13,5 @@ COPY templates/ templates/
 
 EXPOSE 8080
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--timeout", "30", "app:app"]
+# timeout=90 cobre o tempo de um arp-scan completo (/24 com retry=2)
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--timeout", "90", "app:app"]

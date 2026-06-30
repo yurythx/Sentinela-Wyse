@@ -279,10 +279,11 @@
     <div class="tbl-wrap">
       <table id="hosts-table">
         <thead>
-          <tr><th>#</th><th>IP</th><th>MAC</th><th>Fabricante</th></tr>
+          <tr><th>#</th><th>IP</th><th>MAC</th><th>Fabricante</th><th>nmap</th></tr>
         </thead>
         <tbody id="hosts-tbody">
           {% for h in all_hosts %}
+          {% set ports = nmap_data.get(h.ip, []) %}
           <tr class="{% if h.ip in new_ips %}row-new{% endif %}" data-search="{{ h.ip }} {{ h.mac }} {{ h.vendor }}">
             <td style="color:var(--muted)">{{ loop.index }}</td>
             <td class="ip" onclick="showHostHistory('{{ h.ip }}')">{{ h.ip }}</td>
@@ -290,6 +291,17 @@
             <td class="vendor">
               {{ h.vendor }}
               {% if h.ip in new_ips %}<span style="color:var(--orange);margin-left:6px;font-size:10px">NOVO</span>{% endif %}
+            </td>
+            <td style="color:var(--muted);font-size:11px">
+              {% if ports %}
+                <span style="color:var(--cyan);cursor:pointer" onclick="showHostHistory('{{ h.ip }}')">
+                  {{ ports|length }} porta(s)
+                </span>
+              {% elif nmap_data %}
+                <span style="color:#333">—</span>
+              {% else %}
+                <span style="color:#333" title="Execute um scan para ver portas">…</span>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -408,25 +420,52 @@ async function triggerScan() {
 // ── Host history modal ────────────────────────────────────────
 async function showHostHistory(ip) {
   document.getElementById('modal-ip').textContent  = ip;
-  document.getElementById('modal-sub').textContent = 'Carregando histórico...';
+  document.getElementById('modal-sub').textContent = 'Carregando...';
   document.getElementById('modal-body').innerHTML  = '';
   document.getElementById('modal').classList.add('open');
 
   try {
-    const res  = await fetch('/api/host/' + ip);
-    const data = await res.json();
+    const [histRes, nmapRes] = await Promise.all([
+      fetch('/api/host/' + ip),
+      fetch('/api/nmap/' + ip),
+    ]);
+    const data  = await histRes.json();
+    const ports = await nmapRes.json();
 
     if (!data.length) {
-      document.getElementById('modal-sub').textContent  = 'Nenhum registro encontrado.';
+      document.getElementById('modal-sub').textContent = 'Nenhum registro encontrado.';
       return;
     }
 
     const first = data[data.length - 1];
     const last  = data[0];
     document.getElementById('modal-sub').textContent =
-      `MAC: ${first.mac}  ·  Fabricante: ${first.vendor}  ·  Apareceu em ${data.length} scan(s)`;
+      `MAC: ${first.mac}  ·  ${first.vendor}  ·  ${data.length} scan(s)`;
 
-    const rows = data.map(h =>
+    // Seção de portas nmap
+    let portsHtml = '';
+    if (ports.length) {
+      const portRows = ports.map(p =>
+        `<tr>
+          <td style="color:var(--green)">${p.port}/${p.protocol}</td>
+          <td style="color:var(--cyan)">${p.service}</td>
+          <td style="color:var(--text);font-size:11px">${p.version}</td>
+         </tr>`
+      ).join('');
+      portsHtml = `
+        <div style="margin-bottom:14px">
+          <div style="color:var(--muted);font-size:10px;text-transform:uppercase;margin-bottom:8px">
+            Portas abertas (nmap mais recente)
+          </div>
+          <table>
+            <thead><tr><th>Porta</th><th>Serviço</th><th>Versão</th></tr></thead>
+            <tbody>${portRows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    // Timeline
+    const histRows = data.map(h =>
       `<tr>
         <td style="color:var(--muted)">${h.timestamp}</td>
         <td style="color:var(--cyan);font-size:11px">${h.scan}</td>
@@ -444,9 +483,11 @@ async function showHostHistory(ip) {
           <div style="color:var(--cyan);margin-top:4px">${last.timestamp}</div>
         </div>
       </div>
+      ${portsHtml}
+      <div style="color:var(--muted);font-size:10px;text-transform:uppercase;margin-bottom:8px">Histórico de aparições</div>
       <table>
         <thead><tr><th>Data/hora</th><th>Arquivo</th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${histRows}</tbody>
       </table>`;
   } catch (e) {
     document.getElementById('modal-sub').textContent = 'Erro ao carregar histórico.';
